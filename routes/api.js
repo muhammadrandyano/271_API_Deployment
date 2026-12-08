@@ -1,35 +1,20 @@
-const express = require("express");
+const express = require('express');
 const router = express.Router();
 
-// 1. Import Controllers
-const penulisController = require("../controllers/penulisController");
-const komikController = require("../controllers/komikController");
-const genreController = require("../controllers/genreController");
+const komikController = require('../controllers/komikController');
+const userController = require('../controllers/userController');
+const authMiddleware = require('../middleware/authMiddleware');
 
-// 2. Import Middleware
-const authMiddleware = require("../middleware/authMiddleware");
-const uploadMiddleware = require("../middleware/uploadMiddleware");
+router.post('/register', userController.register);
+router.post('/login', userController.login);
 
-// ==========================================
-// ROUTES PENULIS (AUTH)
-// ==========================================
-router.post("/register", penulisController.register);
-router.post("/login", penulisController.login);
+// Public (bisa diakses tanpa token)
+router.get('/komik', komikController.getAllKomik);
+router.get('/komik/:id', komikController.getKomikById);
 
-// ==========================================
-// ROUTES GENRE
-// ==========================================
-router.get("/genre", authMiddleware, genreController.getAll);
-router.post("/genre", authMiddleware, genreController.create);
-router.put("/genre/:id", authMiddleware, genreController.update);
-router.delete("/genre/:id", authMiddleware, genreController.remove);
-
-// ==========================================
-// ROUTES KOMIK
-// ==========================================
-router.get("/komik", authMiddleware, komikController.getAll);
-router.post("/komik", authMiddleware, uploadMiddleware.single("gambar"), komikController.create);
-router.put("/komik/:id", authMiddleware, uploadMiddleware.single("gambar"), komikController.update);
-router.delete("/komik/:id", authMiddleware, komikController.remove);
+// Protected (wajib pakai token)
+router.post('/komik', authMiddleware, komikController.createKomik);
+router.put('/komik/:id', authMiddleware, komikController.updateKomik);
+router.delete('/komik/:id', authMiddleware, komikController.deleteKomik);
 
 module.exports = router;

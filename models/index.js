@@ -3,6 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 const Sequelize = require('sequelize');
+const pg = require('pg');
 const process = require('process');
 const basename = path.basename(__filename);
 const env = process.env.NODE_ENV || 'development';
@@ -11,12 +12,32 @@ const db = {};
 
 let sequelize;
 if (config.use_env_variable) {
-  sequelize = new Sequelize(process.env[config.use_env_variable], config);
+  const connectionUrl = process.env[config.use_env_variable];
+
+  const url = new URL(connectionUrl);
+
+  url.searchParams.delete("sslmode");
+
+  sequelize = new Sequelize(url.toString(), {
+    ...config,
+    dialect: "postgres",
+    dialectModule: pg,
+    dialectOptions: {
+      ssl: {
+        require: true,
+        rejectUnauthorized: false
+      }
+    }
+  });
 } else {
-  sequelize = new Sequelize(config.database, config.username, config.password, config);
+  sequelize = new Sequelize(
+    config.database,
+    config.username,
+    config.password,
+    config
+  );
 }
 
-// Membaca semua file di folder models kecuali file ini sendiri
 fs
   .readdirSync(__dirname)
   .filter(file => {
@@ -32,7 +53,6 @@ fs
     db[model.name] = model;
   });
 
-// Menjalankan fungsi associate (relasi) di setiap model
 Object.keys(db).forEach(modelName => {
   if (db[modelName].associate) {
     db[modelName].associate(db);
